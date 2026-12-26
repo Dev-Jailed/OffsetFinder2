@@ -13,7 +13,7 @@ kernelcache/templates: staticKernelBase, imageSize, textExecBase, traceRing*,
 scratch*, hostVMInfo64*, bulkRead*, template hashes, hwxCPUSubtype, zeroMapCount
 ane kext (ane_kext.py): readSink/writeSink planes, readPostObjectLinkOffset
 evidence/flags: exactBindVectorOffset (0x160), capabilities (validated subtype
-baseline, else the subtype-7 direct-exact baseline for retargeted plans)
+baseline, else the generated-plan direct-exact baseline)
 
 macho parsing adapted from Terminus tools/target_profile.py
 """
@@ -299,13 +299,19 @@ def zero_pair_count(path):
     return len(lows), subtype
 
 
+READ_TEMPLATES = {3: "read_h12_template",
+                  4: "read_s4_template", 5: "read_s5_template", 6: "read_s6_template",
+                  9: "read_s9_template", 10: "read_s10_template"}
 ZERO_TEMPLATES = {3: "zero_h12_template", 11: "zero_h18_template",
                   4: "zero_s4_template", 5: "zero_s5_template", 6: "zero_s6_template",
                   9: "zero_s9_template", 10: "zero_s10_template"}
 
 
 def template_plan(tdir, subtype, read_name=None, zero_name=None):
-    read_name = read_name or ("read_h12_template" if subtype == 3 else "read_template")
+    if read_name is None:
+        read_name = READ_TEMPLATES.get(subtype, "read_template")
+        if subtype != 3 and not (tdir / f"{read_name}.hwx").is_file():
+            read_name = "read_template"
     if zero_name is None:
         zero_name = ZERO_TEMPLATES.get(subtype, "zero_template")
         if not (tdir / f"{zero_name}.hwx").is_file():
@@ -536,12 +542,11 @@ def default_capabilities(subtype, tpl=None):
 
     Terminus template admission (krw.m templateNamed) accepts only template
     subtype 7 or the profile subtype. A subtype without a validated baseline
-    runs the subtype-7 family retargeted at offset 8 (write_exact6_template,
-    read_template) with zero_template or the per-subtype zero_sN clone
-    (zeroMapCount 1): the direct exact write route. Its mask is the subtype-7
-    baseline: NoTargetZero, no TransientZeroWrite. The mask has to match the
-    plan because krw.m UsesComposedExactWrite branches on TransientZeroWrite
-    to pick the route.
+    runs the per-subtype read_sN/zero_sN carriers (zeroMapCount 1) with the
+    subtype-7 write/exact templates retargeted at offset 8: the direct exact
+    write route. Its mask is the subtype-7 baseline: NoTargetZero, no
+    TransientZeroWrite. The mask has to match the plan because krw.m
+    UsesComposedExactWrite branches on TransientZeroWrite to pick the route.
     """
     names = CAPS_BASELINE.get(subtype)
     if names:
@@ -758,7 +763,8 @@ def main(argv=None):
                      f"subtype {tpl[slot]['subtype']} sha256 {tpl[slot]['sha256'][:16]}...")
     notes.append(f"zeroMapCount {tpl['zeroMapCount']}")
     if subtype not in (3, 7, 11):
-        notes.append(f"subtype {subtype}: no validated carrier, subtype-7 templates "
+        notes.append(f"subtype {subtype}: no validated carrier, read_s{subtype}/zero_s{subtype} "
+                     f"are generated compiles, write/exact stay subtype-7 templates "
                      f"retargeted to {subtype} (hardware untested; complete row for "
                      f"that route if the device admits it and the proof passes)")
 
