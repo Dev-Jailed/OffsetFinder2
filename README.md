@@ -21,7 +21,7 @@ It writes `offsets/iPhone19,2 27.0.1 24A446.h`, paste the entry in `kProfiles[]`
 ## Dependencies
 - Python 3 and [capstone](https://www.capstone-engine.org/) (`pip3 install capstone`)
 - [ipsw](https://github.com/blacktop/ipsw) (`brew install blacktop/tap/ipsw`), only if you give an IPSW link
-- Terminus' `resources/` in `terminus/` (the `device_profiles/` JSONs are optional, not included)
+- Terminus' `resources/` are included in `terminus/` (the `device_profiles/` JSONs are optional, not included)
 - an Internet connection
 
 ## What it finds
@@ -52,7 +52,7 @@ If something is missing it will tell you, the flags are :
 
 ## Model offsets
 ```
-./ane_offset_finder.py read_template.hwx --soc H16 --plane 237,238
+./ane_offset_finder.py terminus/resources/read_template.hwx --soc H16 --plane 237,238
 ```
 prints every PlanarMap's file offset, type, plane, assign, add and symbol names. `--soc H18` accepts both 10 and 11.
 
