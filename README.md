@@ -56,9 +56,22 @@ If something is missing it will tell you, the flags are :
 ```
 prints every PlanarMap's file offset, type, plane, assign, add and symbol names. `--soc H18` accepts both 10 and 11.
 
+## Carriers
+`tools/` builds a zero carrier for a generation that doesn't have one yet :
+```
+clang++ -std=c++17 -x objective-c++ -framework Foundation -framework CoreFoundation \
+    -F/System/Library/PrivateFrameworks -framework ANECompiler -framework ANEServices \
+    tools/compile_seed.mm -o compile_seed
+mkdir -p /tmp/seed && cp tools/h18_zero_seed.mil /tmp/seed/model.mil
+./compile_seed h17 /tmp/seed /tmp/out zero
+python3 tools/patch_zero_seed.py /tmp/out/zero_h17/model.hwx /tmp/out/zero_h17.hwx
+```
+`compile_seed` drives Apple's ANECompiler for any arch (`h13` to `h19`, h11/h12 reject this seed) with the extended Mach-O format, which gives a `__RUNTIME` model. `patch_zero_seed` turns that seed into the zero carrier shape (m01/m00 -> planes 105/106, t0/t1 -> 103/104). None of that has run on hardware yet, treat the output as a candidate carrier and RUN TESTS it first.
+
 ## Distribution and license
 This project uses GPLv3, as Terminus does. If you plan to use the offsets for distribution purposes, a credit is always verry appreciated :) Simply putting my name (c22dev) in your project credits allows me to continue the project as I can see it's being helpful ! Thanks if you do so !
 
 ## Credits
 - [Revealer-team](https://github.com/Revealer-team/Terminus) - Terminus and its target profiles
 - [0xjohnny](https://x.com/0xjohnny) - the ANE kernel exploit
+- [coreml_to_ane_hwx](https://github.com/freedomtan/coreml_to_ane_hwx) - mil_to_hwx (BSD-3-Clause), compile_seed is based on it
