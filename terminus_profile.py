@@ -299,10 +299,17 @@ def zero_pair_count(path):
     return len(lows), subtype
 
 
+ZERO_TEMPLATES = {3: "zero_h12_template", 11: "zero_h18_template",
+                  4: "zero_s4_template", 5: "zero_s5_template", 6: "zero_s6_template",
+                  9: "zero_s9_template", 10: "zero_s10_template"}
+
+
 def template_plan(tdir, subtype, read_name=None, zero_name=None):
     read_name = read_name or ("read_h12_template" if subtype == 3 else "read_template")
-    zero_name = zero_name or {3: "zero_h12_template", 11: "zero_h18_template"}.get(
-        subtype, "zero_template")
+    if zero_name is None:
+        zero_name = ZERO_TEMPLATES.get(subtype, "zero_template")
+        if not (tdir / f"{zero_name}.hwx").is_file():
+            zero_name = "zero_template"
     plan = {
         "read": read_name, "write": "write_max_template",
         "exact": "write_exact6_template", "zero": zero_name,
@@ -528,17 +535,18 @@ def default_capabilities(subtype, tpl=None):
     """(mask, source): validated subtype baseline, else the plan-derived one
 
     Terminus template admission (krw.m templateNamed) accepts only template
-    subtype 7 or the profile subtype, so a subtype without its own templates
-    runs the subtype-7 family retargeted at offset 8: write_exact6_template
-    plus zero_template (zeroMapCount 1), which is the direct exact write
-    route. Its validated mask is the subtype-7 baseline: NoTargetZero, no
-    TransientZeroWrite. The mask has to match the plan because krw.m
-    UsesComposedExactWrite branches on TransientZeroWrite to pick the route.
+    subtype 7 or the profile subtype. A subtype without a validated baseline
+    runs the subtype-7 family retargeted at offset 8 (write_exact6_template,
+    read_template) with zero_template or the per-subtype zero_sN clone
+    (zeroMapCount 1): the direct exact write route. Its mask is the subtype-7
+    baseline: NoTargetZero, no TransientZeroWrite. The mask has to match the
+    plan because krw.m UsesComposedExactWrite branches on TransientZeroWrite
+    to pick the route.
     """
     names = CAPS_BASELINE.get(subtype)
     if names:
         return capability_mask(names), "validated"
-    if tpl and tpl["zero"]["name"] == "zero_template" and tpl["zero"]["subtype"] == 7:
+    if tpl and tpl["zero"]["name"] in ("zero_template", f"zero_s{subtype}_template"):
         return capability_mask(CAPS_BASELINE[7]), "derived"
     return None, None
 
@@ -669,9 +677,9 @@ def main(argv=None):
             notes.append(f"capabilities 0x{cap:x} defaulted to the validated baseline for "
                          f"subtype {subtype} (--capabilities overrides)")
         elif cap_source == "derived":
-            notes.append(f"capabilities 0x{cap:x} derived from the retargeted subtype-7 "
-                         f"template plan (NoTargetZero, direct exact write); statically "
-                         f"inferred, hardware untested for subtype {subtype} "
+            notes.append(f"capabilities 0x{cap:x} derived from the template plan "
+                         f"(NoTargetZero, direct exact write); statically inferred, "
+                         f"hardware untested for subtype {subtype} "
                          f"(--capabilities overrides)")
     if cap is None:
         fail("missing capabilities: --capabilities or an evidence JSON with "
