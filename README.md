@@ -28,7 +28,7 @@ It writes `offsets/iPhone19,2 27.0.1 24A446.h`, paste the entry in `kProfiles[]`
 Most of the profile comes from the kernelcache and the ANE kext inside it, you shouldn't need any flags :
 - kernelcache : staticKernelBase, imageSize, textExecBase, traceRingBase/Counter, scratchBase, hostVMInfo64*, bulkRead*, template sizes/sha256, hwxCPUSubtype, zeroMapCount
 - ANE kext (`ane_kext.py`) : readSink/writeSink planes and readPostObjectLinkOffset
-- `device_profiles` evidence or flags : exactBindVectorOffset (`0x160`), capabilities (defaults to the validated baseline), scratch/trace ring overrides
+- `device_profiles` evidence or flags : exactBindVectorOffset (`0x160`), capabilities (validated baseline for subtypes 3/7/11; other subtypes use the subtype-7 templates retargeted and default to that plan's `0xfef` NoTargetZero baseline, marked hardware untested), scratch/trace ring overrides
 
 If something is missing it will tell you, the flags are :
 ```
@@ -46,6 +46,7 @@ If something is missing it will tell you, the flags are :
 
 ## Notes
 - iPhone12,8 24B156 uses two bss padding words for the trace ring: drop `iphone12,8-24b156.json` into `terminus/device_profiles/` (run.sh picks it up) or pass `--trace-ring bss-pad`.
+- Subtypes 4/5/6/9/10 (A14/A15/A16/A18/A19) have no runtime-validated carrier yet. With the bundled templates Terminus only admits subtype-7 templates retargeted to the profile subtype, so the generator defaults capabilities to `0xfef` (NoTargetZero / direct exact write, same route as the validated `ipad16,1` row). Please note that this is only a static derivation. Carrier admission and the proof have to be confirmed on hardware. If the device does admit the retargeted subtype-7 carrier and the on-device proof passes, the emitted row is complete and Terminus will run it as is. Profile lookup is machine/build only and the H12-only paths key on `read_h12_template`/subtype 3, so there is no other per-device gate; the generically derived fields are the same ones used by the shipped rows. The only other things that can break it are per-device quirks like iPhone12,8's bss-pad trace ring (the proof output would show it). `--capabilities` overrides the mask.
 - writeLowPlane/writeHighPlane are not planar map planes (krw.m writes them at 0x6600 and 0x6734 in write_max_template.hwx), so `ane_offset_finder.py --plane 91,92 write_max_template.hwx` saying no maps is normal.
 
 ## Model offsets

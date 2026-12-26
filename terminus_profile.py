@@ -12,7 +12,8 @@ every field came from on stderr
 kernelcache/templates: staticKernelBase, imageSize, textExecBase, traceRing*,
 scratch*, hostVMInfo64*, bulkRead*, template hashes, hwxCPUSubtype, zeroMapCount
 ane kext (ane_kext.py): readSink/writeSink planes, readPostObjectLinkOffset
-evidence/flags: exactBindVectorOffset (0x160), capabilities (baseline default)
+evidence/flags: exactBindVectorOffset (0x160), capabilities (validated subtype
+baseline, else the subtype-7 direct-exact baseline for retargeted plans)
 
 macho parsing adapted from Terminus tools/target_profile.py
 """
@@ -518,10 +519,23 @@ CAPS_BASELINE = {
 }
 
 
-def default_capabilities(subtype):
-    """validated baseline for that subtype, if there is one"""
+def default_capabilities(subtype, tpl=None):
+    """(mask, source): validated subtype baseline, else the plan-derived one
+
+    Terminus template admission (krw.m templateNamed) accepts only template
+    subtype 7 or the profile subtype, so a subtype without its own templates
+    runs the subtype-7 family retargeted at offset 8: write_exact6_template
+    plus zero_template (zeroMapCount 1), which is the direct exact write
+    route. Its validated mask is the subtype-7 baseline: NoTargetZero, no
+    TransientZeroWrite. The mask has to match the plan because krw.m
+    UsesComposedExactWrite branches on TransientZeroWrite to pick the route.
+    """
     names = CAPS_BASELINE.get(subtype)
-    return capability_mask(names) if names else None
+    if names:
+        return capability_mask(names), "validated"
+    if tpl and tpl["zero"]["name"] == "zero_template" and tpl["zero"]["subtype"] == 7:
+        return capability_mask(CAPS_BASELINE[7]), "derived"
+    return None, None
 
 
 def main(argv=None):
@@ -636,14 +650,24 @@ def main(argv=None):
         fail("missing sink planes: the ANE kext analysis did not find them; pass "
              "--read-sink/--write-sink (or --evidence with the sink planes)")
 
+    try:
+        tpl = template_plan(args.templates, subtype, args.read_template, args.zero_template)
+    except ValueError as exc:
+        fail(str(exc))
+
     cap = ev.get("capabilities")
     if args.capabilities:
         cap = capability_mask(args.capabilities)
     if cap is None:
-        cap = default_capabilities(subtype)
-        if cap is not None:
+        cap, cap_source = default_capabilities(subtype, tpl)
+        if cap_source == "validated":
             notes.append(f"capabilities 0x{cap:x} defaulted to the validated baseline for "
                          f"subtype {subtype} (--capabilities overrides)")
+        elif cap_source == "derived":
+            notes.append(f"capabilities 0x{cap:x} derived from the retargeted subtype-7 "
+                         f"template plan (NoTargetZero, direct exact write); statically "
+                         f"inferred, hardware untested for subtype {subtype} "
+                         f"(--capabilities overrides)")
     if cap is None:
         fail("missing capabilities: --capabilities or an evidence JSON with "
              "runtime_validation.capabilities")
@@ -713,14 +737,14 @@ def main(argv=None):
         notes.append(f"trace ring {ring_source or 'override'}: 0x{ring:x}/0x{counter:x} "
                      f"(derived ring was 0x{k['traceRingBase']:x}/0x{k['traceRingCounter']:x})")
 
-    tpl = template_plan(args.templates, subtype, args.read_template, args.zero_template)
     for slot in ("read", "write", "exact", "zero"):
         notes.append(f"template {slot:5s} {tpl[slot]['name']}.hwx size {tpl[slot]['size']} "
                      f"subtype {tpl[slot]['subtype']} sha256 {tpl[slot]['sha256'][:16]}...")
     notes.append(f"zeroMapCount {tpl['zeroMapCount']}")
     if subtype not in (3, 7, 11):
         notes.append(f"subtype {subtype}: no validated carrier, subtype-7 templates "
-                     f"retargeted to {subtype} (hardware untested)")
+                     f"retargeted to {subtype} (hardware untested; complete row for "
+                     f"that route if the device admits it and the proof passes)")
 
     profile = dict(k)
     profile.update({
