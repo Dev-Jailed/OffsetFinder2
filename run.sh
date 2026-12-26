@@ -147,7 +147,7 @@ if ! "$PY" "${PYARGS[@]}" > "$TMPOUT"; then
     [ -n "$TEMP_DIR" ] && rm -rf "$TEMP_DIR"
     echo >&2
     echo "error: could not build the profile. If it says a field is missing, pass the" >&2
-    echo "ANE kext facts on the command line (see README, 'If a field is missing')." >&2
+    echo "ANE kext facts on the command line (see README, 'What it finds')." >&2
     exit 1
 fi
 
