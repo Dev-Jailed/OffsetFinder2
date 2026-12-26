@@ -305,6 +305,13 @@ READ_TEMPLATES = {3: "read_h12_template",
 ZERO_TEMPLATES = {3: "zero_h12_template", 11: "zero_h18_template",
                   4: "zero_s4_template", 5: "zero_s5_template", 6: "zero_s6_template",
                   9: "zero_s9_template", 10: "zero_s10_template"}
+COMPILER_ARCH = {3: "h12", 4: "h13", 5: "h14", 6: "h15", 7: "h16",
+                 9: "h17", 10: "h18", 11: "h18g"}
+CLONE_TRANSPORT = {("iPhone15,2", "24A437")}
+
+
+def clone_mlir_token(arch):
+    return arch if arch.endswith("g") else arch + "g"
 
 
 def template_plan(tdir, subtype, read_name=None, zero_name=None):
@@ -775,6 +782,12 @@ def main(argv=None):
         notes.append(f"template {slot:5s} {tpl[slot]['name']}.hwx size {tpl[slot]['size']} "
                      f"subtype {tpl[slot]['subtype']} sha256 {tpl[slot]['sha256'][:16]}...")
     notes.append(f"zeroMapCount {tpl['zeroMapCount']}")
+    arch = COMPILER_ARCH.get(subtype)
+    if arch:
+        notes.append(f"compiler arch {arch}, clone MLIR token {clone_mlir_token(arch)}")
+        if subtype == 3 or (args.machine, args.build) in CLONE_TRANSPORT:
+            notes.append(f"clone transport: A13 and iphone15,2-24a437 need the "
+                         f"compiler-clone route (direct loader gives error 59 bad program image)")
     if subtype not in (3, 7, 11):
         notes.append(f"subtype {subtype}: no validated carrier, read_s{subtype}/zero_s{subtype} "
                      f"are generated compiles, write/exact stay subtype-7 templates "
