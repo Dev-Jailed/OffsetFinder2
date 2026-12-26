@@ -45,7 +45,7 @@ If something is missing it will tell you, the flags are :
 ```
 
 ## Notes
-- iPhone12,8 24B156 uses two bss padding words for the trace ring: drop `iphone12,8-24b156.json` into `terminus/device_profiles/` (run.sh picks it up) or pass `--trace-ring bss-pad`.
+- iPhone12,8 24B156 uses two bss padding words for the trace ring; it is in the auto list (`BSS_PAD_RING`), `--trace-ring bss-pad` forces it for anything else.
 - Subtypes 4/5/6/9/10 (A14/A15/A16/A18/A19) have no runtime-validated carrier yet. With the bundled templates Terminus only admits subtype-7 templates retargeted to the profile subtype, so the generator defaults capabilities to `0xfef` (NoTargetZero / direct exact write, same route as the validated `ipad16,1` row). Please note that this is only a static derivation. Carrier admission and the proof have to be confirmed on hardware. If the device does admit the retargeted subtype-7 carrier and the on-device proof passes, the emitted row is complete and Terminus will run it as is. Profile lookup is machine/build only and the H12-only paths key on `read_h12_template`/subtype 3, so there is no other per-device gate; the generically derived fields are the same ones used by the shipped rows. The only other things that can break it are per-device quirks like iPhone12,8's bss-pad trace ring (the proof output would show it). `--capabilities` overrides the mask.
 - writeLowPlane/writeHighPlane are not planar map planes (krw.m writes them at 0x6600 and 0x6734 in write_max_template.hwx), so `ane_offset_finder.py --plane 91,92 write_max_template.hwx` saying no maps is normal.
 

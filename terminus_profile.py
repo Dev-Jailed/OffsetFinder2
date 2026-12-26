@@ -496,6 +496,11 @@ MACHINE_CHIPS = {
     "iPhone19,4": "A20PRO", "iPhone19,7": "A20PRO",
 }
 
+# krw.m socket-route targets whose trace ring/counter sit in the two bss
+# padding words below scratchBase (shipped iphone12,8 24B156 row; the ring is
+# never dereferenced on H12)
+BSS_PAD_RING = {("iPhone12,8", "24B156")}
+
 
 def inferred_subtype(machine):
     """hwx cpusubtype from the machine's soc (none if unknown)"""
@@ -725,6 +730,9 @@ def main(argv=None):
     elif ev.get("traceRing") is not None and ev.get("traceCounter") is not None:
         ring, counter = ev["traceRing"], ev["traceCounter"]
         ring_source = "evidence"
+    elif (args.machine, args.build) in BSS_PAD_RING:
+        ring, counter = scratch - 0x200, scratch - 0x100
+        ring_source = "bss-pad"
     else:
         ring, counter = k["traceRingBase"], k["traceRingCounter"]
     if args.trace_ring_base:
