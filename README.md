@@ -1,0 +1,62 @@
+# OffsetFinder2
+
+A sh script that finds Terminus offsets for you from an IPSW link :)
+
+Please note that Terminus only works with iOS/iPadOS 27.0 to 27.2.1.
+
+## Use
+```
+./run.sh [IPSW URL / kernelcache.raw / Txt file contanining IPSW URLs (one per line)]
+```
+You can run the script without any argument but it will ask you for the IPSW URL or the kernelcache path in the process. You won't be able to do anything without installing dependencies. See next section.
+
+for example :
+```
+./run.sh https://updates.cdn-apple.com/2026FallFCS/8cd333d4-1025-4e89-99a2-1373d2b5bfcb/iPhone19,2_27.0.1_24A446_Restore.ipsw
+```
+It writes `offsets/iPhone19,2 27.0.1 24A446.h`, paste the entry in `kProfiles[]` in `sources/krw/target_profile.m`.
+
+`--device` is only needed when the IPSW shares one kernelcache between several devices (it will tell you when that happens) or when you give a local kernelcache (with `--build` too).
+
+## Dependencies
+- Python 3 and [capstone](https://www.capstone-engine.org/) (`pip3 install capstone`)
+- [ipsw](https://github.com/blacktop/ipsw) (`brew install blacktop/tap/ipsw`), only if you give an IPSW link
+- Terminus' `resources/` in `terminus/` (the `device_profiles/` JSONs are optional, not included)
+- an Internet connection
+
+## What it finds
+Most of the profile comes from the kernelcache and the ANE kext inside it, you shouldn't need any flags :
+- kernelcache : staticKernelBase, imageSize, textExecBase, traceRingBase/Counter, scratchBase, hostVMInfo64*, bulkRead*, template sizes/sha256, hwxCPUSubtype, zeroMapCount
+- ANE kext (`ane_kext.py`) : readSink/writeSink planes and readPostObjectLinkOffset
+- `device_profiles` evidence or flags : exactBindVectorOffset (`0x160`), capabilities (defaults to the validated baseline), scratch/trace ring overrides
+
+If something is missing it will tell you, the flags are :
+```
+--soc H18G                        HWX cpusubtype
+--read-sink 237,238               readSinkLowPlane, readSinkHighPlane
+--write-sink 93,94                writeLowPlane, writeHighPlane (0,0 = unpinned)
+--read-post-object-link-offset 0x2710
+--exact-bind-vector-offset 0x160
+--zero-template zero_template
+--scratch ring-tail               auto | linkinfo | data-pad | ring-tail | 0xADDR
+--trace-ring bss-pad              auto | bss-pad
+--capabilities 0xbff              capability names or hex mask
+--no-bulk                         omit bulkRead*/bulkReadAck* (candidate rows)
+```
+
+## Notes
+- iPhone12,8 24B156 uses two bss padding words for the trace ring: drop `iphone12,8-24b156.json` into `terminus/device_profiles/` (run.sh picks it up) or pass `--trace-ring bss-pad`.
+- writeLowPlane/writeHighPlane are not planar map planes (krw.m writes them at 0x6600 and 0x6734 in write_max_template.hwx), so `ane_offset_finder.py --plane 91,92 write_max_template.hwx` saying no maps is normal.
+
+## Model offsets
+```
+./ane_offset_finder.py read_template.hwx --soc H16 --plane 237,238
+```
+prints every PlanarMap's file offset, type, plane, assign, add and symbol names. `--soc H18` accepts both 10 and 11.
+
+## Distribution and license
+This project uses GPLv3, as Terminus does. If you plan to use the offsets for distribution purposes, a credit is always verry appreciated :) Simply putting my name (c22dev) in your project credits allows me to continue the project as I can see it's being helpful ! Thanks if you do so !
+
+## Credits
+- [Revealer-team](https://github.com/Revealer-team/Terminus) - Terminus and its target profiles
+- [0xjohnny](https://x.com/0xjohnny) - the ANE kernel exploit
