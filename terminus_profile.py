@@ -673,6 +673,19 @@ def main(argv=None):
     except ValueError as exc:
         fail(str(exc))
 
+    if tpl["read"]["name"] == "read_h12_template":
+        data = (args.templates / f"{tpl['read']['name']}.hwx").read_bytes()
+        _, rt, sy = hwx.parse_model(data)
+        planes = {m["plane"] for m in hwx.find_maps(data, rt, sy)
+                  if m["type"] >> 16 in (6, 8)}
+        if read_sink[0] not in planes or read_sink[1] not in planes:
+            notes.append(f"warning: read_h12_template has no maps at planes "
+                         f"{read_sink[0]}/{read_sink[1]}; the H12 native read layout "
+                         f"needs the template planes to match, Terminus will reject it")
+    elif read_sink[0] not in (235, 237):
+        notes.append(f"warning: krw.m generic read only accepts readSinkLowPlane 235 or 237, "
+                     f"got {read_sink[0]} (the read proof will fail)")
+
     cap = ev.get("capabilities")
     if args.capabilities:
         cap = capability_mask(args.capabilities)
