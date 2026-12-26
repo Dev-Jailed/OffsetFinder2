@@ -7,8 +7,11 @@ maps m01/m00 to planes 105/106 (types 0x80002/0x80001) and t0/t1 to planes
 103/104, all retargeted to the m00 / t0 symbol groups, like the h18 zero
 template. untested on hardware, RUN TESTS the result.
 """
+import os
 import struct
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import ane_offset_finder as h
 
