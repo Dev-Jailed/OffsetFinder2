@@ -1,6 +1,6 @@
 # OffsetFinder2
 
-A sh script that finds Terminus offsets for you from an IPSW link :)
+A sh script that finds [Terminus](https://github.com/Revealer-team/Terminus) offsets for you from an IPSW link :)
 
 Please note that Terminus only works with iOS/iPadOS 27.0 to 27.2.1.
 
