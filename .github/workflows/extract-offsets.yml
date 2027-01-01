@@ -1,0 +1,41 @@
+name: Extract Offsets
+
+on:
+  workflow_dispatch:
+    inputs:
+      ipsw_url:
+        description: 'URL IPSW'
+        required: true
+      device:
+        description: 'Device (iPhone13,2)'
+        required: true
+        default: 'iPhone13,2'
+      build:
+        description: 'Build (24A5355q)'
+        required: true
+        default: '24A5355q'
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: |
+          pip3 install capstone
+          sudo apt-get update
+          sudo apt-get install -y unzip p7zip-full
+      - name: Download IPSW
+        run: curl -L -o ipsw.zip "${{ inputs.ipsw_url }}"
+      - name: Run OffsetFinder2
+        run: |
+          chmod +x run.sh
+          ./run.sh ipsw.zip --build ${{ inputs.build }} --device ${{ inputs.device }} || true
+      - name: Upload offsets
+        uses: actions/upload-artifact@v4
+        with:
+          name: offsets-${{ inputs.device }}-${{ inputs.build }}
+          path: offsets/
