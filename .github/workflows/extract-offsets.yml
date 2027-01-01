@@ -19,13 +19,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y unzip p7zip-full
 
+      - name: Install ipsw
+        run: |
+          curl -sL https://github.com/blacktop/ipsw/releases/latest/download/ipsw_linux_x86_64.tar.gz | tar xz
+          sudo mv ipsw /usr/local/bin/
+          ipsw version
+
       - name: Download IPSW
         env:
           IPSW_URL: "https://updates.cdn-apple.com/2026SpringSeed/fullrestores/122-99443/697D34E0-5AFF-40C0-9973-49FE07F9C398/iPhone13,2,iPhone13,3_27.0_24A5355q_Restore.ipsw"
         run: curl -L --fail --retry 3 --retry-delay 5 -o ipsw.zip "$IPSW_URL"
-
-      - name: List repo contents
-        run: ls -la
 
       - name: Run OffsetFinder2
         run: |
