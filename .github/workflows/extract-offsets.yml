@@ -20,22 +20,43 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
       - name: Install deps
         run: |
           pip3 install capstone
           sudo apt-get update
           sudo apt-get install -y unzip p7zip-full
+
       - name: Download IPSW
-        run: curl -L -o ipsw.zip "${{ inputs.ipsw_url }}"
+        run: curl -L --fail -o ipsw.zip "${{ inputs.ipsw_url }}"
+
+      - name: List repo contents
+        run: ls -la
+
       - name: Run OffsetFinder2
         run: |
           chmod +x run.sh
-          ./run.sh ipsw.zip --build ${{ inputs.build }} --device ${{ inputs.device }} || true
-      - name: Upload offsets
+          ./run.sh ipsw.zip --build ${{ inputs.build }} --device ${{ inputs.device }}
+
+      - name: Find generated files
+        if: always()
+        run: |
+          echo "=== Searching for .h files ==="
+          find . -name "*.h" -type f -ls || true
+          echo "=== Searching for offsets dir ==="
+          find . -iname "*offset*" -maxdepth 3 -ls || true
+
+      - name: Upload everything
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: offsets-${{ inputs.device }}-${{ inputs.build }}
-          path: offsets/
+          path: |
+            offsets/
+            *.h
+            **/*.h
+          if-no-files-found: warn
