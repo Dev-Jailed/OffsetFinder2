@@ -29,10 +29,19 @@ jobs:
           IPSW_URL: "https://updates.cdn-apple.com/2026SpringSeed/fullrestores/122-99443/697D34E0-5AFF-40C0-9973-49FE07F9C398/iPhone13,2,iPhone13,3_27.0_24A5355q_Restore.ipsw"
         run: curl -L --fail --retry 3 --retry-delay 5 -o ipsw.zip "$IPSW_URL"
 
+      - name: Extract kernelcache
+        run: |
+          mkdir -p extracted
+          ipsw extract --kernel -o ./extracted/ ipsw.zip
+          echo "=== Extracted files ==="
+          ls -la extracted/
+
       - name: Run OffsetFinder2
         run: |
           chmod +x run.sh
-          ./run.sh ipsw.zip --build 24A5355q --device iPhone13,2
+          KC=$(find extracted -name "kernelcache*" -type f | head -n 1)
+          echo "Kernelcache path: $KC"
+          ./run.sh "$KC" --build 24A5355q --device iPhone13,2
 
       - name: Find generated files
         if: always()
