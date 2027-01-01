@@ -21,8 +21,7 @@ jobs:
 
       - name: Install ipsw
         run: |
-          curl -sL https://github.com/blacktop/ipsw/releases/latest/download/ipsw_linux_x86_64.tar.gz | tar xz
-          sudo mv ipsw /usr/local/bin/
+          sudo snap install ipsw
           ipsw version
 
       - name: Download IPSW
